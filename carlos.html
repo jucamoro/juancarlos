@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Soporte Técnico Alies Cooper</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:#f4f6fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --primary:#2563eb;
+  --primary-600:#1d4ed8; --border:#e5e7eb; --shadow:0 10px 20px rgba(0,0,0,0.06);
+  --success:#16a34a; --warning:#f59e0b; --danger:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:"Segoe UI", Roboto, Arial;background:var(--bg);color:var(--text);}
+#loginScreen{display:flex;justify-content:center;align-items:center;height:100vh;}
+.login-card{background:var(--card);padding:40px;border-radius:12px;box-shadow:var(--shadow);text-align:center;width:100%;max-width:350px;border:1px solid var(--border);}
+.login-card input{Width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid var(--border);}
+.login-card button{width:100%;background:var(--primary);color:#fff;border:none;padding:10px;border-radius:8px;font-weight:600;cursor:pointer;margin-top:10px;}
+.login-card button:hover{background:var(--primary-600);}
+.error-msg{color:var(--danger);font-size:14px;margin-top:5px;display:none;}
+header{background:var(--primary);color:#fff;padding:15px 25px;display:flex;justify-content:space-between;align-items:center;}
+main{padding:25px;max-width:1100px;margin:0 auto;}
+.card{background:var(--card);padding:25px;border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:20px;}
+h2{margin-top:0;color:var(--primary-600);border-bottom:2px solid var(--primary);padding-bottom:8px;margin-bottom:20px;}
+form{display:grid;gap:16px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;resize:vertical;}
+textarea{min-height:60px;max-height:160px;}
+label{font-size:14px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;}
+.btn{background:var(--primary);color:#fff;border:none;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{background:var(--primary-600);}
+.btn.small{padding:6px 10px;font-size:13px;}
+.reporte{display:flex;justify-content:space-around;padding:15px;background:#fff;border-radius:10px;border:1px solid var(--border);box-shadow:var(--shadow);}
+.reporte div{text-align:center;font-weight:600;padding:10px;border-radius:8px;width:30%;}
+.vigente{background:rgba(22,163,74,0.15);color:var(--success);}
+.porvencer{background:rgba(245,158,11,0.15);color:var(--warning);}
+.vencido{background:rgba(220,38,38,0.15);color:var(--danger);}
+table{width:100%;border-collapse:collapse;margin-top:25px;display:block;overflow-x:auto;}
+th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;white-space:nowrap;}
+th{background:rgba(37,99,235,0.1);color:var(--primary-600);}
+.acciones{display:flex;gap:5px;}
+.acciones button{border:none;background:none;cursor:pointer;font-size:16px;padding:2px;}
+.acciones .editar{color:var(--primary);}
+.acciones .eliminar{color:var(--danger);}
+.acciones .ver{color:#16a34a;}
+.search-box{margin-bottom:15px;display:flex;gap:10px;flex-wrap:wrap;}
+.servicio-grid{display:grid;grid-template-columns:1fr 2fr;gap:16px;}
+.descripcion-full{grid-column:span 3;}
+.boleta-container{position:relative;}
+#iconoCarga{position:absolute;right:10px;top:35px;font-size:18px;color:var(--success);display:none;}
+#vistaPrevia{margin-top:5px;padding:5px;border:1px solid #ccc;border-radius:8px;display:none;background:#f9f9f9;text-align:center;box-shadow:var(--shadow);}
+#vistaPrevia img{max-width:150px;max-height:120px;margin-top:8px;border-radius:6px;}
+#vistaPrevia a{display:inline-block;margin-top:8px;text-decoration:none;background:var(--primary);color:#fff;padding:4px 10px;border-radius:6px;font-size:13px;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h2>Iniciar Sesión</h2>
+    <input type="text" id="user" placeholder="Usuario">
+    <input type="password" id="pass" placeholder="Contraseña">
+    <button id="btnLogin">Ingresar</button>
+    <div class="error-msg" id="loginError">Usuario o contraseña incorrectos</div>
+    <p style="color:var(--muted);font-size:13px;">Usuario: admin | Contraseña: 1234</p>
+  </div>
+</div>
+
+<!-- SISTEMA -->
+<div id="app" style="display:none;">
+  <header>
+    <h1>🧩 Sistema de Soporte Técnico Alies Cooper</h1>
+    <span>Bienvenido, Juan (Administrador)</span>
+  </header>
+  <main>
+    <div class="card">
+      <h2>Formulario de Registro</h2>
+      <form id="formRegistro" onsubmit="return false;">
+        <div class="grid">
+          <div><label>DNI</label><input type="text" id="dni" maxlength="8"></div>
+          <div><label>Nombre del Cliente</label><input type="text" id="nombre"></div>
+          <div><label>Teléfono</label><input type="text" id="telefono"></div>
+          <div><label>Correo Electrónico</label><input type="email" id="correo" placeholder="ejemplo@correo.com"></div>
+        </div>
+
+        <div class="servicio-grid">
+          <div><label>Equipo</label><input type="text" id="equipo"></div>
+          <div><label>Tipo de Servicio</label><input type="text" id="servicio"></div>
+        </div>
+
+        <div>
+          <label>Descripción (opcional)</label>
+          <textarea id="descripcion" class="descripcion-full" placeholder="Detalles adicionales del servicio..."></textarea>
+        </div>
+
+        <div class="grid">
+          <div>
+            <label>Antivirus Instalado (opcional)</label>
+            <select id="antivirus">
+              <option value="">-- Seleccione un antivirus --</option>
+              <option>Kaspersky</option>
+              <option>Norton</option>
+              <option>Avast</option>
+              <option>McAfee</option>
+              <option>ESET NOD32</option>
+              <option>Windows Defender</option>
+            </select>
+          </div>
+          <div><label>Fecha de Inicio</label><input type="date" id="fechaInicio"></div>
+          <div><label>Fecha de Vencimiento</label><input type="date" id="fechaVencimiento"></div>
+          <div class="boleta-container">
+            <label>Boleta / Comprobante</label>
+            <input type="file" id="boleta" accept=".pdf,.jpg,.png,.jpeg">
+            <span id="iconoCarga">✅</span>
+            <div id="vistaPrevia"></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn" id="btnRegistrar">💾 Registrar</button>
+          <button type="button" class="btn" id="btnExport" style="background:#16a34a">📊 Exportar a Excel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Panel de Estado de Antivirus</h2>
+      <div class="reporte">
+        <div class="vigente">🟢 Vigentes: <span id="repVigentes">0</span></div>
+        <div class="porvencer">🟡 Por vencer: <span id="repPorVencer">0</span></div>
+        <div class="vencido">🔴 Vencidos: <span id="repVencidos">0</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Registros</h2>
+      <div class="search-box">
+        <input type="text" id="buscar" placeholder="Buscar por DNI, nombre o teléfono...">
+        <button class="btn small" id="btnBuscar">🔍 Buscar</button>
+        <button class="btn small" style="background:#6b7280" id="btnMostrar">📋 Mostrar todos</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>DNI</th><th>Cliente</th><th>Teléfono</th><th>Correo</th><th>Equipo</th><th>Servicio</th><th>Descripción</th><th>Antivirus</th><th>Inicio</th><th>Vencimiento</th><th>Estado</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyRegistros">
+          <tr><td colspan="12" style="text-align:center;color:gray;">Aún no hay registros</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script>
+/*
+  Cambios:
+  - Búsqueda filtrada solo por DNI, Nombre y Teléfono (ya no busca por correo).
+  - Se actualizó placeholder y mensajes relacionados.
+  El resto del comportamiento (persistencia en localStorage, manejo de boletas como dataURL, cálculo de estados) se mantiene.
+*/
+
+const STORAGE_KEY = "registrosSoporte";
+
+let registros = [];
+let editIndex = -1;
+
+// Elementos
+const loginScreen = document.getElementById("loginScreen");
+const app = document.getElementById("app");
+const btnLogin = document.getElementById("btnLogin");
+const loginError = document.getElementById("loginError");
+const userInput = document.getElementById("user");
+const passInput = document.getElementById("pass");
+
+const dniInput = document.getElementById("dni");
+const nombreInput = document.getElementById("nombre");
+const telefonoInput = document.getElementById("telefono");
+const correoInput = document.getElementById("correo");
+const equipoInput = document.getElementById("equipo");
+const servicioInput = document.getElementById("servicio");
+const descripcionInput = document.getElementById("descripcion");
+const antivirusInput = document.getElementById("antivirus");
+const fechaInicioInput = document.getElementById("fechaInicio");
+const fechaVencimientoInput = document.getElementById("fechaVencimiento");
+const boletaInput = document.getElementById("boleta");
+const vistaPrevia = document.getElementById("vistaPrevia");
+const iconoCarga = document.getElementById("iconoCarga");
+
+const tbodyRegistros = document.getElementById("tbodyRegistros");
+const repVigentes = document.getElementById("repVigentes");
+const repPorVencer = document.getElementById("repPorVencer");
+const repVencidos = document.getElementById("repVencidos");
+
+const btnRegistrar = document.getElementById("btnRegistrar");
+const btnExport = document.getElementById("btnExport");
+const btnBuscar = document.getElementById("btnBuscar");
+const btnMostrar = document.getElementById("btnMostrar");
+const buscarInput = document.getElementById("buscar");
+
+// Login
+btnLogin.addEventListener("click", () => {
+  const u = userInput.value.trim(), p = passInput.value.trim();
+  if (u === "admin" && p === "1234") {
+    loginScreen.style.display = "none"; app.style.display = "block";
+  } else {
+    loginError.style.display = "block"; setTimeout(()=>loginError.style.display="none",3000);
+  }
+});
+
+// Util: leer archivo como Data URL
+function readFileAsDataURL(file){
+  return new Promise((resolve, reject)=>{
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result);
+    fr.onerror = reject;
+    fr.readAsDataURL(file);
+  });
+}
+
+// Mostrar vista previa cuando el usuario selecciona un archivo
+boletaInput.addEventListener("change", async () => {
+  const f = boletaInput.files[0];
+  vistaPrevia.innerHTML = ""; vistaPrevia.style.display = "none"; iconoCarga.style.display = "none";
+  if (!f) return;
+  iconoCarga.style.display = "inline";
+  vistaPrevia.style.display = "block";
+  const ext = f.name.split('.').pop().toLowerCase();
+  if (["jpg","jpeg","png"].includes(ext)) {
+    const img = document.createElement("img"); img.src = URL.createObjectURL(f); vistaPrevia.appendChild(img);
+  } else if (ext === "pdf") {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.target = "_blank"; a.textContent = "📄 Ver PDF"; vistaPrevia.appendChild(a);
+  } else {
+    const p = document.createElement("p"); p.textContent = f.name; vistaPrevia.appendChild(p);
+  }
+});
+
+// Guardar registros en localStorage
+function saveRegistros(){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+  } catch (e) {
+    console.error("Error guardando en localStorage:", e);
+  }
+}
+
+// Cargar registros desde localStorage
+function loadRegistros(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return;
+  try {
+    const arr = JSON.parse(raw);
+    if (Array.isArray(arr)) registros = arr;
+    else registros = [];
+  } catch (e) {
+    console.error("Error parseando registros:", e);
+    registros = [];
+  }
+  // Recalcular estados en función de la fecha de vencimiento (por si cambió la fecha actual)
+  registros.forEach(r => {
+    if (r.fechaVenc && r.fechaVenc !== "-") r.estado = calcularEstado(r.fechaVenc);
+    else r.estado = "-";
+  });
+}
+
+// Calcular estado (vigente / por vencer / vencido)
+function calcularEstado(f){
+  if(!f || f === "-") return "-";
+  const hoy = new Date(); const venc = new Date(f + "T23:59:59"); // asegurar timezone
+  const d = (venc - hoy)/(1000*60*60*24);
+  if (d < 0) return "Vencido";
+  if (d <= 30) return "Por vencer";
+  return "Vigente";
+}
+
+// Actualizar tabla de registros (muestra la lista pasada o todos)
+function actualizarTabla(data){
+  const tb = tbodyRegistros;
+  tb.innerHTML = "";
+  if (!data || data.length === 0) {
+    tb.innerHTML = '<tr><td colspan="12" style="text-align:center;color:gray;">Aún no hay registros</td></tr>';
+    return;
+  }
+  data.forEach((r,i)=>{
+    let c = "";
+    if (r.estado === "Vencido") c = "style='color:#dc2626;font-weight:600'";
+    else if (r.estado === "Por vencer") c = "style='color:#f59e0b;font-weight:600'";
+    else if (r.estado === "Vigente") c = "style='color:#16a34a;font-weight:600'";
+    tb.innerHTML += `<tr>
+<td>${r.dni}</td><td>${r.nombre}</td><td>${r.telefono}</td><td>${r.correo}</td>
+<td>${r.equipo}</td><td>${r.servicio}</td><td>${r.descripcion}</td><td>${r.antivirus}</td>
+<td>${r.fechaInicio}</td><td>${r.fechaVenc}</td><td ${c}>${r.estado}</td>
+<td class="acciones">
+${ r.boleta ? `<button class="ver" title="Ver archivo" onclick="verBoleta(${i})">👁️</button>` : `<button class="ver" title="Ver archivo" onclick="sinBoleta()">👁️</button>` }
+<button class="editar" title="Editar" onclick="editar(${i})">✏️</button>
+<button class="eliminar" title="Eliminar" onclick="eliminar(${i})">🗑️</button>
+</td></tr>`;
+  });
+}
+
+// Mostrar alerta cuando no hay boleta
+function sinBoleta(){ alert("No hay archivo cargado para este registro."); }
+
+// Registrar o actualizar (manejo asíncrono si se sube archivo)
+btnRegistrar.addEventListener("click", async () => {
+  const dni = dniInput.value.trim(), nombre = nombreInput.value.trim(), telefono = telefonoInput.value.trim(),
+        correo = correoInput.value.trim(), equipo = equipoInput.value.trim(), servicio = servicioInput.value.trim(),
+        descripcion = descripcionInput.value.trim(), antivirus = antivirusInput.value, fechaInicio = fechaInicioInput.value,
+        fechaVenc = fechaVencimientoInput.value;
+
+  if (!dni || !nombre || !telefono || !servicio) { alert("⚠️ DNI, Cliente, Teléfono y Servicio son obligatorios."); return; }
+  if (correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { alert("⚠️ Correo no válido."); return; }
+
+  // Determinar estado
+  let estado = "-";
+  if (antivirus && fechaVenc) estado = calcularEstado(fechaVenc);
+
+  // Manejo de boleta: si hay archivo nuevo, convertir a dataURL; si estamos editando y no hay nuevo archivo, conservar la anterior.
+  let boletaData = null;
+  const archivo = boletaInput.files.length ? boletaInput.files[0] : null;
+
+  if (archivo) {
+    try {
+      boletaData = await readFileAsDataURL(archivo);
+    } catch (e) {
+      console.error("Error leyendo archivo:", e);
+      alert("Error al leer el archivo. Intente nuevamente.");
+      return;
+    }
+  } else if (editIndex !== -1) {
+    // conservar boleta existente si estamos editando y no se seleccionó nueva
+    boletaData = registros[editIndex] ? registros[editIndex].boleta : null;
+  }
+
+  const r = {
+    dni,
+    nombre,
+    telefono,
+    correo,
+    equipo,
+    servicio,
+    descripcion: descripcion || "-",
+    antivirus: antivirus || "-",
+    fechaInicio: fechaInicio || "-",
+    fechaVenc: fechaVenc || "-",
+    estado,
+    boleta: boletaData || null // null si no hay
+  };
+
+  if (editIndex === -1) {
+    registros.push(r);
+  } else {
+    registros[editIndex] = r;
+    editIndex = -1;
+  }
+
+  // Guardar y refrescar UI
+  saveRegistros();
+  actualizarReporte();
+  actualizarTabla(registros);
+  document.getElementById("formRegistro").reset();
+  vistaPrevia.style.display = "none";
+  iconoCarga.style.display = "none";
+});
+
+// Editar registro: cargar datos en el formulario y mostrar vista previa si existe boleta
+window.editar = function(i){
+  const r = registros[i];
+  if(!r) return;
+  dniInput.value = r.dni; nombreInput.value = r.nombre; telefonoInput.value = r.telefono;
+  correoInput.value = r.correo; equipoInput.value = r.equipo; servicioInput.value = r.servicio;
+  descripcionInput.value = r.descripcion === "-" ? "" : r.descripcion; antivirusInput.value = r.antivirus === "-" ? "" : r.antivirus;
+  fechaInicioInput.value = r.fechaInicio === "-" ? "" : r.fechaInicio; fechaVencimientoInput.value = r.fechaVenc === "-" ? "" : r.fechaVenc;
+  editIndex = i;
+  // Mostrar vista previa de lo guardado si existe (no podemos setear input file por seguridad)
+  vistaPrevia.innerHTML = ""; vistaPrevia.style.display = "none"; iconoCarga.style.display = "none";
+  if (r.boleta) {
+    iconoCarga.style.display = "inline";
+    vistaPrevia.style.display = "block";
+    // detectar tipo por data URL
+    if (r.boleta.startsWith("data:image/")) {
+      const img = document.createElement("img"); img.src = r.boleta; vistaPrevia.appendChild(img);
+    } else if (r.boleta.startsWith("data:application/pdf")) {
+      const a = document.createElement("a"); a.href = r.boleta; a.target = "_blank"; a.textContent = "📄 Ver PDF"; vistaPrevia.appendChild(a);
+    } else {
+      const p = document.createElement("p"); p.textContent = "Archivo adjunto"; vistaPrevia.appendChild(p);
+    }
+  }
+};
+
+// Eliminar
+window.eliminar = function(i){
+  if (confirm("¿Eliminar este registro?")) {
+    registros.splice(i,1);
+    saveRegistros();
+    actualizarTabla(registros);
+    actualizarReporte();
+  }
+};
+
+// Ver boleta (abre data URL)
+window.verBoleta = function(i){
+  const fileData = registros[i] ? registros[i].boleta : null;
+  if (!fileData) { alert("No hay archivo cargado."); return; }
+  // abrir en nueva pestaña
+  const w = window.open("", "_blank");
+  w.location.href = fileData;
+};
+
+// Actualizar reporte de vigentes/por vencer/vencidos
+function actualizarReporte(){
+  let v = 0, p = 0, e = 0;
+  registros.forEach(r=>{
+    if (r.estado === "Vigente") v++;
+    else if (r.estado === "Por vencer") p++;
+    else if (r.estado === "Vencido") e++;
+  });
+  repVigentes.textContent = v;
+  repPorVencer.textContent = p;
+  repVencidos.textContent = e;
+}
+
+// Buscar (SOLO: DNI, Nombre y Teléfono)
+btnBuscar.addEventListener("click", ()=>{
+  const fRaw = buscarInput.value.trim();
+  if (!fRaw) { alert("Ingrese DNI, nombre o teléfono para buscar."); return; }
+  const f = fRaw.toLowerCase();
+  const res = registros.filter(r => 
+    (r.dni && r.dni.toLowerCase().includes(f)) ||
+    (r.nombre && r.nombre.toLowerCase().includes(f)) ||
+    (r.telefono && r.telefono.toLowerCase().includes(f))
+  );
+  actualizarTabla(res);
+});
+
+// Mostrar todos
+btnMostrar.addEventListener("click", ()=> actualizarTabla(registros));
+
+// Exportar a Excel (no exporta el archivo boleta)
+btnExport.addEventListener("click", ()=>{
+  if (registros.length === 0) { alert("No hay registros para exportar."); return; }
+  const data = registros.map(r => ({
+    DNI: r.dni,
+    Cliente: r.nombre,
+    Telefono: r.telefono,
+    Correo: r.correo,
+    Equipo: r.equipo,
+    Servicio: r.servicio,
+    Descripcion: r.descripcion,
+    Antivirus: r.antivirus,
+    Inicio: r.fechaInicio,
+    Vencimiento: r.fechaVenc,
+    Estado: r.estado
+  }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Registros");
+  XLSX.writeFile(wb, "Registros_Soporte.xlsx");
+});
+
+// Inicialización al cargar la página
+(function init(){
+  loadRegistros();
+  actualizarTabla(registros);
+  actualizarReporte();
+})();
+</script>
+</body>
+</html>
